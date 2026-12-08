@@ -4,3 +4,6 @@ __pycache__/
 ملاحظات.md
 backend/tests/parity_cases.json
 frontend/_bench/
+node_bench/
+tests_real/
+backend/tests/real_mrz.mjs
