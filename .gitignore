@@ -3,3 +3,4 @@ __pycache__/
 *.zip
 ملاحظات.md
 backend/tests/parity_cases.json
+frontend/_bench/
