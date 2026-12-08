@@ -75,3 +75,14 @@ def test_api():
     assert c.post("/api/v1/check-text", json={"line1": 1}).status_code == 422
     assert len(c.get("/api/v1/samples").json()) >= 5
     assert c.get("/").status_code == 200
+
+
+def test_repair_only_with_seen_alternative():
+    # رقم تاريخ الميلاد اتغيّر: 7408122 → 7408152 (الخانة 17)
+    forged = L2[:17] + "5" + L2[18:]
+    # الحرف ضعيف بس القرايات التانية ماشافتش «2» → يفضل فشل (مايتحسبش غلطة قراءة)
+    r = check(L1, forged, source="image", low_confidence=[[2, 17, "6"]])
+    assert any(c["id"] == "CD_DOB" and c["status"] == "fail" for c in r["checks"])
+    # لو قراية تانية شافت «S» (شبه 5) — مش «2» برضه → فشل
+    r = check(L1, forged, source="image", low_confidence=[[2, 17, "S"]])
+    assert any(c["id"] == "CD_DOB" and c["status"] == "fail" for c in r["checks"])

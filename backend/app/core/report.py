@@ -26,7 +26,8 @@ def score(checks):
 
 def _mark_read_errors(checks, low_conf):
     """لو الفحص فشل عند حرف القراءة فيه ضعيفة، يبقى غالباً خطأ قراءة مش تزوير."""
-    weak = {(int(l), int(p)) for l, p in low_conf}
+    # الحروف اللي معاها «الحروف اللي اتشافت» بيحكم عليها _try_repair بس (أدق)
+    weak = {(int(x[0]), int(x[1])) for x in low_conf if len(x) < 3}
     for c in checks:
         if c["status"] != "fail":
             continue
@@ -39,9 +40,19 @@ def _mark_read_errors(checks, low_conf):
 def _try_repair(raw1, raw2, checks, today, low_confidence=None):
     """من الصورة بس: لو تبديل حرف بشبيهه بيخلّي الفحوصات تعدّي، نعتبرها غلطة قراءة
     (مش تزوير) ونقول للمستخدم يراجع الحرف ده. مابنصلّحش من ورا ضهره."""
-    weak = {(int(l), int(p)) for l, p in low_confidence} if low_confidence is not None else None
+    # الحرف لازم يكون ضعيف، ولو القراءة قالت الحروف اللي شافتها، البديل لازم يكون منهم
+    weak = None
+    if low_confidence is not None:
+        weak = {(int(x[0]), int(x[1])): (str(x[2]) if len(x) > 2 and x[2] is not None else None) for x in low_confidence}
+
+    def allowed(r):
+        if weak is None:
+            return True
+        key = (r[0], r[1])
+        return key in weak and (weak[key] is None or r[2] in weak[key])
+
     repairs = [r for c in checks if c["status"] == "fail"
-               for r in [x for x in c.get("repair", []) if weak is None or (x[0], x[1]) in weak][:1]]
+               for r in [x for x in c.get("repair", []) if allowed(x)][:1]]
     if not repairs:
         return
     l = [list(parser.fit(raw1)), list(parser.fit(raw2))]

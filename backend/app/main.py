@@ -2,7 +2,7 @@
 import json
 import random
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Union
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,7 +24,7 @@ class TextIn(BaseModel):
     line1: str = Field(..., max_length=120)
     line2: str = Field(..., max_length=120)
     source: str = Field("text", pattern="^(text|image)$")
-    low_confidence: Optional[List[List[int]]] = Field(None, max_length=88)
+    low_confidence: Optional[List[List[Union[int, str]]]] = Field(None, max_length=88)
 
 
 @app.post("/api/v1/check-text")
