@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import "../../frontend/viz.js";
+const {extract, compare} = globalThis.KashefVIZ;
+const block = lines => ({blocks: [{paragraphs: [{lines: lines.map(([text, confidence = 95]) => ({text, confidence}))}]}]});
+const mrz = {passport_no: "Z12345678", surname: "EXAMPLE", given_names: "DEMO", dob: "1990-01-02", expiry: "2035-01-22"};
+const viz = extract(block([["Passport No: Z12345678"], ["Surname"], ["EXAMPLE"], ["Given names: DEMO"], ["Date of birth: 02 JAN 1990"], ["Expiry date: 22/01/2035"]]));
+assert(compare(viz, mrz).every(x => x.status === "match"));
+assert.equal(compare(viz, {...mrz, passport_no: "Z12345679"})[0].status, "different");
+assert.equal(compare(viz, {...mrz, expiry: "2036-01-22"})[4].status, "different");
+assert.equal(compare(viz, {...mrz, surname: "ANOTHER"})[1].status, "review");
+assert(compare(viz, mrz, true).every(x => x.status === "unread"));
+assert.equal(compare(extract(block([["Date of birth: 02/01/1990"]])), mrz)[3].status, "unread");
+assert.equal(compare(extract(block([["Passport No: Z12345678", 65]])), mrz)[0].status, "unread");
+assert.equal(compare(extract(block([["Passport No: Z12345678"], ["Passport No: Z12345679"]])), mrz)[0].status, "unread");
+assert(compare(extract(block([["P<XXXEXAMPLE<<DEMO<<<<<<<<<<<<<<<<<<<<<<<<<<"]])), mrz).every(x => x.status === "unread"));
+console.log("9 VIZ comparison checks passed");
