@@ -106,7 +106,7 @@ function renderViz(rows) {
   if (!rows) return "";
   const status = {match: "متطابق", different: "غير متطابق · راجع الصورة", review: "راجع اختلاف كتابة الاسم", unread: "القراءة غير مؤكدة"};
   return `<div class="card"><h2>مقارنة البيانات المطبوعة (VIZ) مع MRZ</h2>
-    <p class="hint">قراءة مبدئية للحقول ذات العناوين الإنجليزية. اختلاف الحقول يستدعي المراجعة ولا يثبت التزوير.</p>
+    <p class="hint">قراءة مبدئية للحقول حسب اللغة المختارة. الاسم بكتابة مختلفة يحتاج مراجعة. اختلاف الحقول يستدعي المراجعة ولا يثبت التزوير.</p>
     <table><thead><tr><th>الحقل</th><th>المطبوع</th><th>MRZ</th><th>المقارنة</th></tr></thead><tbody>
     ${rows.map(x => `<tr><th>${esc(x.label)}</th><td dir="auto">${esc(x.viz || "—")}</td><td dir="auto">${esc(x.mrz || "—")}</td><td>${status[x.status]}</td></tr>`).join("")}
     </tbody></table></div>`;
@@ -178,7 +178,7 @@ async function handleFile(file) {
     if (job !== imageJob) return;
     if (!r) { setStatus("ملقيتش سطري الـ MRZ في الصورة. قرّب الكاميرا على السطرين اللي تحت الصفحة وخليهم مستقيمين، أو اكتبهم بإيدك تحت.", true); return; }
     setStatus("بقرا البيانات المطبوعة أعلى الصفحة للمقارنة…");
-    const readings = await MRZOCR.readVIZ(img, r.vizBand).catch(() => ({}));
+    const readings = await MRZOCR.readVIZ(img, r.vizBand, $("#viz-language").value).catch(() => ({}));
     if (job !== imageJob) return;
     vizReadings = readings;
     vizUncertain = r.unclear || r.fallback;

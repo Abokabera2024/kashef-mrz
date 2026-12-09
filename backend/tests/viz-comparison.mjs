@@ -14,3 +14,14 @@ assert.equal(compare(extract(block([["Passport No: Z12345678", 65]])), mrz)[0].s
 assert.equal(compare(extract(block([["Passport No: Z12345678"], ["Passport No: Z12345679"]])), mrz)[0].status, "unread");
 assert(compare(extract(block([["P<XXXEXAMPLE<<DEMO<<<<<<<<<<<<<<<<<<<<<<<<<<"]])), mrz).every(x => x.status === "unread"));
 console.log("9 VIZ comparison checks passed");
+const box = (text, x0, y0, x1 = x0 + 90) => ({text, confidence: 96, bbox: {x0,y0,x1,y1:y0+14}});
+const splitBlocks = (...lines) => ({blocks: lines.map(line=>({paragraphs:[{lines:[line]}]}))});
+const columns = splitBlocks(box("تاريخ الميلاد",40,100),box("Date of expiry",250,100),box("٢٠/٠١/١٩٩٠",42,119),box("22/01/2035",251,119));
+const multi = compare(extract(columns), {...mrz,dob:"1990-01-20"});
+assert.equal(multi.find(x=>x.key==="dob").status,"match");
+assert.equal(multi.find(x=>x.key==="expiry").status,"match");
+assert.equal(compare(extract(block([["N° de passeport: Z12345678"]])),mrz)[0].status,"match");
+assert.equal(compare(extract(block([["Número de pasaporte: Z12345678"]])),mrz)[0].status,"match");
+assert.equal(compare(extract(block([["Passnummer: Z12345678"]])),mrz)[0].status,"match");
+assert.equal(compare(extract(block([["الاسم الكامل: اسم تجريبي"]])),mrz).find(x=>x.key==="full_name").status,"review");
+console.log("6 multilingual and cross-column checks passed");

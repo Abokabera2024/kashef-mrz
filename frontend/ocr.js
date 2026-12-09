@@ -8,7 +8,7 @@
   const WL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<";
   const DATA = new URL("tessdata", document.currentScript ? document.currentScript.src : location.href).href;
   const workers = {};
-  let vizWorker;
+  let vizWorker, vizLanguage;
 
   function loadScript(src) {
     return new Promise((ok, no) => { if (G.Tesseract) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("تحميل مكتبة القراءة فشل — محتاج إنترنت أول مرة")); document.head.appendChild(s); });
@@ -271,23 +271,30 @@
     return { line1: j(A), line2: j(B), lowConf: unclear ? [] : low, unclear, tries: found.length };
   }
 
-  async function readVIZ(img, band) {
-    if (!vizWorker) vizWorker = (async () => {
-      await loadScript(TESS);
-      const w = await Tesseract.createWorker("eng", 1);
-      await w.setParameters({ tessedit_pageseg_mode: "11" });
-      return w;
-    })().catch(e => { vizWorker = null; throw e; });
+  async function readVIZ(img, band, language = "eng") {
+    const allowed = ["eng", "ara", "fra", "spa", "deu"];
+    const chosen = allowed.includes(language) ? language : "eng";
+    if (!vizWorker || vizLanguage !== chosen) {
+      if (vizWorker) await (await vizWorker).terminate();
+      vizLanguage = chosen;
+      vizWorker = (async () => {
+        await loadScript(TESS);
+        const w = await Tesseract.createWorker(chosen === "eng" ? "eng" : [chosen, "eng"], 1);
+        await w.setParameters({ tessedit_pageseg_mode: "11" });
+        return w;
+      })().catch(e => { vizWorker = null; throw e; });
+    }
     const w = await vizWorker;
-    const height = img.naturalHeight || img.height;
-    const width = img.naturalWidth || img.width;
-    // Prefer the independent MRZ detector's location. Without a box, scan
-    // the full image but the VIZ parser only accepts labelled fields.
-    const ratio = band ? Math.min(1, band.y / height) : 1;
+    const height = img.naturalHeight || img.height, width = img.naturalWidth || img.width;
+    const ratio = band ? Math.min(1, (band.y + band.h * 0.18) / height) : 1;
     if (ratio < 0.12) return {};
-    const image = toCanvas(img, 0, ratio, Math.min(2200, Math.max(1200, width)));
-    const { data } = await w.recognize(image, {}, { blocks: true, text: true });
-    return KashefVIZ.extract(data);
+    const results = [];
+    for (const pixels of [1600,2200]) {
+      const image = toCanvas(img, 0, ratio, Math.min(pixels, Math.max(1200, width * 2)));
+      const { data } = await w.recognize(image, {}, { blocks: true, text: true });
+      results.push(KashefVIZ.extract(data));
+    }
+    return KashefVIZ.combine(results);
   }
   G.MRZOCR = { read, readVIZ, getWorker, _locate: locate, _crop: cropRot };
 })(window);
