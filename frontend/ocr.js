@@ -4,20 +4,22 @@
    - بيجرب كذا معالجة للصورة وكذا منطقة، ويختار القراءة اللي أرقام التحقق فيها بتعدّي أكتر.
    - بيدمج القراءات حرف بحرف (تصويت) لما كذا قراءة تختلف في حرف. */
 (function (G) {
-  const TESS = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+  const ROOT = new URL("./", document.currentScript ? document.currentScript.src : location.href);
+  const TESS = new URL("vendor/tesseract/tesseract.min.js", ROOT).href;
+  const WORKER_OPTIONS = { workerPath: new URL("vendor/tesseract/worker.min.js", ROOT).href, corePath: new URL("vendor/tesseract/tesseract-core-lstm.wasm.js", ROOT).href, workerBlobURL: false };
   const WL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<";
   const DATA = new URL("tessdata", document.currentScript ? document.currentScript.src : location.href).href;
   const workers = {};
   let vizWorker, vizLanguage;
 
   function loadScript(src) {
-    return new Promise((ok, no) => { if (G.Tesseract) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("تحميل مكتبة القراءة فشل — محتاج إنترنت أول مرة")); document.head.appendChild(s); });
+    return new Promise((ok, no) => { if (G.Tesseract) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("تحميل مكتبة القراءة فشل. اتصل بالإنترنت وخلي الصفحة تكمّل تجهيز ملفات القراءة.")); document.head.appendChild(s); });
   }
   function getWorker(lang, onProgress) {
     if (!workers[lang]) workers[lang] = (async () => {
       await loadScript(TESS);
-      const opts = { logger: (m) => onProgress && m.status === "recognizing text" && onProgress(m.progress) };
-      if (lang !== "eng") Object.assign(opts, { langPath: DATA, gzip: false });
+      const opts = { ...WORKER_OPTIONS, langPath: DATA, gzip: lang !== "mrz", logger: (m) => onProgress && m.status === "recognizing text" && onProgress(m.progress) };
+
       const w = await Tesseract.createWorker(lang, 1, opts);
       await w.setParameters({ tessedit_char_whitelist: WL, tessedit_pageseg_mode: "6", load_system_dawg: "0", load_freq_dawg: "0" });
       return w;
@@ -279,7 +281,7 @@
       vizLanguage = chosen;
       vizWorker = (async () => {
         await loadScript(TESS);
-        const w = await Tesseract.createWorker(chosen === "eng" ? "eng" : [chosen, "eng"], 1);
+        const w = await Tesseract.createWorker(chosen === "eng" ? "eng" : [chosen, "eng"], 1, {...WORKER_OPTIONS, langPath: DATA, gzip: true});
         await w.setParameters({ tessedit_pageseg_mode: "11" });
         return w;
       })().catch(e => { vizWorker = null; throw e; });
