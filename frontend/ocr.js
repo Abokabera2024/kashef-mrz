@@ -8,6 +8,7 @@
   const WL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<";
   const DATA = new URL("tessdata", document.currentScript ? document.currentScript.src : location.href).href;
   const workers = {};
+  let vizWorker;
 
   function loadScript(src) {
     return new Promise((ok, no) => { if (G.Tesseract) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("تحميل مكتبة القراءة فشل — محتاج إنترنت أول مرة")); document.head.appendChild(s); });
@@ -173,7 +174,7 @@
         }
         // قرايتين بيتفقوا وكل أرقام التحقق عدّت: كفاية
         const ok = found.filter((f) => f.score >= 58);
-        if (ok.length >= 2 && ok[0].l2 === ok[1].l2) return finish(found);
+        if (ok.length >= 2 && ok[0].l2 === ok[1].l2) return { ...finish(found), vizBand: boxes[0] };
       }
       if (found.length) break; // لقينا السطرين في المنطقة دي
     }
@@ -188,7 +189,7 @@
       // بنقبلها بس لو كل أرقام التحقق عدّت فيها، علشان الجواز المزوّر مايعدّيش من الطريق ده
       if (alt && rate(alt.line1, alt.line2) >= 58) return { ...alt, fallback: true };
     }
-    return found.length ? finish(found) : null;
+    return found.length ? { ...finish(found), vizBand: boxes[0] } : null;
   }
 
   // «P<» أحياناً بيتقري غلط (F أو D بدل P، أو العلامة بتقع)
@@ -270,5 +271,23 @@
     return { line1: j(A), line2: j(B), lowConf: unclear ? [] : low, unclear, tries: found.length };
   }
 
-  G.MRZOCR = { read, getWorker, _locate: locate, _crop: cropRot };
+  async function readVIZ(img, band) {
+    if (!vizWorker) vizWorker = (async () => {
+      await loadScript(TESS);
+      const w = await Tesseract.createWorker("eng", 1);
+      await w.setParameters({ tessedit_pageseg_mode: "11" });
+      return w;
+    })().catch(e => { vizWorker = null; throw e; });
+    const w = await vizWorker;
+    const height = img.naturalHeight || img.height;
+    const width = img.naturalWidth || img.width;
+    // Prefer the independent MRZ detector's location. Without a box, scan
+    // the full image but the VIZ parser only accepts labelled fields.
+    const ratio = band ? Math.min(1, band.y / height) : 1;
+    if (ratio < 0.12) return {};
+    const image = toCanvas(img, 0, ratio, Math.min(2200, Math.max(1200, width)));
+    const { data } = await w.recognize(image, {}, { blocks: true, text: true });
+    return KashefVIZ.extract(data);
+  }
+  G.MRZOCR = { read, readVIZ, getWorker, _locate: locate, _crop: cropRot };
 })(window);
