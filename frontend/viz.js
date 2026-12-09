@@ -98,7 +98,7 @@
     return result;
   }
   function compare(readings, fields, uncertainMRZ = false) {
-    return SPEC.filter(([key]) => key === "full_name" ? !!readings?.full_name
+    const rows = SPEC.filter(([key]) => key === "full_name" ? !!readings?.full_name
       : !readings?.full_name || !["surname","given_names"].includes(key) || !!readings?.[key])
       .map(([key, label, , type]) => {
       const viz = readings?.[key], mrz = key === "full_name"
@@ -113,6 +113,17 @@
       }
       return {key, label, status, viz: viz?.raw || "", mrz};
     });
+    // Do not invent separate printed fields. A full-name match can, however,
+    // show which exact segments were aligned against the two MRZ name fields.
+    if (rows.some(row => row.key === "full_name" && row.status === "match")) {
+      for (const [key,label] of [["given_names","الأسماء الأولى"],["surname","اسم العائلة"]]) {
+        if (!rows.some(row => row.key === key) && fields?.[key]) {
+          const value = norm(fields[key],"name");
+          if (value) rows.push({key,label,status:"match",viz:value,mrz:fields[key],derivedFromFullName:true});
+        }
+      }
+    }
+    return rows;
   }
   G.KashefVIZ = { extract, compare, combine };
 })(typeof globalThis === "object" ? globalThis : window);

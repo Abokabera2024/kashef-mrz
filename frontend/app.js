@@ -108,7 +108,7 @@ function renderViz(rows) {
   return `<div class="card"><h2>مقارنة البيانات المطبوعة (VIZ) مع MRZ</h2>
     <p class="hint">قراءة مبدئية للحقول حسب اللغة المختارة. الاسم بكتابة مختلفة يحتاج مراجعة. اختلاف الحقول يستدعي المراجعة ولا يثبت التزوير.</p>
     <table><thead><tr><th>الحقل</th><th>المطبوع</th><th>MRZ</th><th>المقارنة</th></tr></thead><tbody>
-    ${rows.map(x => `<tr><th>${esc(x.label)}</th><td dir="auto">${esc(x.viz || "—")}</td><td dir="auto">${esc(x.mrz || "—")}</td><td>${status[x.status]}</td></tr>`).join("")}
+    ${rows.map(x => `<tr><th>${esc(x.label)}</th><td dir="auto">${esc(x.viz || "—")}${x.derivedFromFullName ? " <small>(من الاسم الكامل)</small>" : ""}</td><td dir="auto">${esc(x.mrz || "—")}</td><td>${status[x.status]}</td></tr>`).join("")}
     </tbody></table></div>`;
 }
 
@@ -165,6 +165,9 @@ async function handleFile(file) {
   if (!file || !/^image\//.test(file.type)) return;
   const job = ++imageJob;
   vizReadings = null;
+  lastReport = null;
+  $("#result").classList.add("hidden");
+  $("#result").replaceChildren();
   if (readingImage) { pendingFile = file; return; }
   readingImage = true;
   try {

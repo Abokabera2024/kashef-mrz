@@ -1,9 +1,9 @@
 "use strict";
 const prefix = "kashef-offline-" + new URL(self.registration.scope).pathname + "-";
-const version = prefix + "20261209-1";
+const version = prefix + "20261209-2";
 const url = path => new URL(path, self.registration.scope).href;
 const assets = [
-  "index.html", "style.css?v=13", "engine.js?v=13", "viz.js?v=2", "ocr.js?v=16", "app.js?v=15", "pwa.js?v=1", "eval_results.json",
+  "index.html", "style.css?v=13", "engine.js?v=13", "viz.js?v=3", "ocr.js?v=16", "app.js?v=16", "pwa.js?v=1", "eval_results.json",
   "manifest.webmanifest", "icons/kashef-192.png", "icons/kashef-512.png",
   "vendor/tesseract/tesseract.min.js", "vendor/tesseract/worker.min.js", "vendor/tesseract/tesseract-core-lstm.wasm.js",
   "tessdata/mrz.traineddata",

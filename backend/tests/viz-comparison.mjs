@@ -25,3 +25,9 @@ assert.equal(compare(extract(block([["Número de pasaporte: Z12345678"]])),mrz)[
 assert.equal(compare(extract(block([["Passnummer: Z12345678"]])),mrz)[0].status,"match");
 assert.equal(compare(extract(block([["الاسم الكامل: اسم تجريبي"]])),mrz).find(x=>x.key==="full_name").status,"review");
 console.log("6 multilingual and cross-column checks passed");
+const full = compare(extract(block([["Full Name: DEMO EXAMPLE"]])),mrz);
+assert.equal(full.filter(x=>x.derivedFromFullName).length,2);
+assert.equal(full.find(x=>x.key==="surname").status,"match");
+const noSplit = compare(extract(block([["Full Name: DIFFERENT PERSON"]])),mrz);
+assert(!noSplit.some(x=>x.derivedFromFullName));
+console.log("3 full-name provenance checks passed");
